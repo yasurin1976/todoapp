@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ToDo - タスク管理</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #f8f7ff, #f0eeff);
+      color: #1e1e28;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 64px 16px 40px;
+    }
+
+    .container { width: 100%; max-width: 480px; }
+
+    /* Header */
+    .header { text-align: center; margin-bottom: 32px; }
+    .header-title { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .header-icon { font-size: 28px; color: #7c3aed; }
+    h1 { font-size: 28px; font-weight: 600; color: #1e1e40; letter-spacing: -0.5px; }
+    .header-sub { font-size: 13px; color: #a0aec0; font-weight: 300; }
+
+    /* Input row */
+    .input-row { display: flex; gap: 8px; margin-bottom: 20px; }
+    .task-input {
+      flex: 1; padding: 12px 16px; border-radius: 14px;
+      border: 1.5px solid #e2e8f0; background: #fff;
+      font-family: inherit; font-size: 14px; color: #4a5568;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      outline: none; transition: all 0.2s;
+    }
+    .task-input::placeholder { color: #cbd5e0; }
+    .task-input:focus { border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(167,139,250,0.2); }
+    .add-btn {
+      padding: 12px 20px; border-radius: 14px; border: none;
+      background: #7c3aed; color: #fff; font-family: inherit;
+      font-size: 14px; font-weight: 500; cursor: pointer;
+      box-shadow: 0 1px 3px rgba(124,58,237,0.3);
+      transition: all 0.15s;
+    }
+    .add-btn:hover { background: #6d28d9; }
+    .add-btn:active { transform: scale(0.96); }
+    .add-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* Filter tabs */
+    .filter-bar {
+      display: flex; gap: 4px; background: #fff; border-radius: 14px;
+      padding: 4px; border: 1px solid #f1f5f9;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      margin-bottom: 14px;
+    }
+    .filter-btn {
+      flex: 1; padding: 8px 4px; border-radius: 10px; border: none;
+      background: transparent; font-family: inherit; font-size: 12px;
+      font-weight: 500; color: #a0aec0; cursor: pointer; transition: all 0.15s;
+    }
+    .filter-btn:hover { color: #718096; }
+    .filter-btn.active { background: #7c3aed; color: #fff; box-shadow: 0 1px 4px rgba(124,58,237,0.25); }
+
+    /* Task list */
+    .task-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .empty {
+      text-align: center; padding: 60px 0;
+      color: #cbd5e0; font-size: 13px;
+    }
+
+    .task-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 13px 16px; border-radius: 14px;
+      background: #fff; border: 1px solid #f1f5f9;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      animation: fadeIn 0.22s ease-out;
+      overflow: hidden;
+    }
+    .task-item.removing {
+      animation: slideOut 0.2s ease-in forwards;
+    }
+
+    /* Checkbox */
+    .check-btn {
+      flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+      border: 2px solid #cbd5e0; background: transparent; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+    .check-btn:hover { border-color: #a78bfa; }
+    .check-btn.checked { background: #7c3aed; border-color: #7c3aed; }
+    .check-icon { display: none; }
+    .check-btn.checked .check-icon { display: block; }
+
+    /* Task text */
+    .task-text {
+      flex: 1; font-size: 14px; color: #4a5568; transition: all 0.2s;
+    }
+    .task-text.done { text-decoration: line-through; color: #cbd5e0; }
+
+    /* Delete btn */
+    .del-btn {
+      flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px;
+      border: none; background: transparent; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: #cbd5e0; opacity: 0; transition: all 0.15s;
+    }
+    .task-item:hover .del-btn { opacity: 1; }
+    .del-btn:hover { color: #fc8181; background: #fff5f5; }
+
+    /* Footer */
+    .footer { display: flex; justify-content: flex-end; margin-top: 12px; }
+    .clear-btn {
+      font-size: 12px; color: #a0aec0; background: transparent;
+      border: none; cursor: pointer; padding: 4px 8px; border-radius: 8px;
+      font-family: inherit; transition: all 0.15s;
+    }
+    .clear-btn:hover { color: #fc8181; background: #fff5f5; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideOut {
+      from { opacity: 1; transform: translateX(0); max-height: 80px; }
+      to   { opacity: 0; transform: translateX(16px); max-height: 0; margin: 0; padding: 0; border: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="header-title">
+      <span class="header-icon">✓</span>
+      <h1>ToDo</h1>
+    </div>
+    <p class="header-sub">今日やることを整理しよう</p>
+  </div>
+
+  <div class="input-row">
+    <input id="taskInput" class="task-input" type="text" placeholder="新しいタスクを入力..." />
+    <button id="addBtn" class="add-btn" disabled>追加</button>
+  </div>
+
+  <div id="filterBar" class="filter-bar" style="display:none">
+    <button class="filter-btn active" data-filter="all">すべて (0)</button>
+    <button class="filter-btn" data-filter="active">未完了 (0)</button>
+    <button class="filter-btn" data-filter="done">完了 (0)</button>
+  </div>
+
+  <div id="taskList" class="task-list">
+    <p class="empty">タスクを追加してみましょう</p>
+  </div>
+
+  <div id="footer" class="footer" style="display:none">
+    <button id="clearDoneBtn" class="clear-btn">完了済みを削除</button>
+  </div>
+</div>
+
+<script>
+  let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+  let filter = 'all';
+
+  const input = document.getElementById('taskInput');
+  const addBtn = document.getElementById('addBtn');
+  const taskList = document.getElementById('taskList');
+  const filterBar = document.getElementById('filterBar');
+  const footer = document.getElementById('footer');
+  const clearDoneBtn = document.getElementById('clearDoneBtn');
+
+  function save() { localStorage.setItem('tasks', JSON.stringify(tasks)); }
+
+  function counts() {
+    const total = tasks.length;
+    const done = tasks.filter(t => t.done).length;
+    return { total, done, active: total - done };
+  }
+
+  function render() {
+    const { total, done, active } = counts();
+
+    // Filter bar
+    filterBar.style.display = total > 0 ? 'flex' : 'none';
+    filterBar.querySelectorAll('.filter-btn').forEach(btn => {
+      const f = btn.dataset.filter;
+      btn.textContent = f === 'all' ? `すべて (${total})` : f === 'active' ? `未完了 (${active})` : `完了 (${done})`;
+      btn.classList.toggle('active', f === filter);
+    });
+
+    // Footer
+    footer.style.display = done > 0 ? 'flex' : 'none';
+
+    // List
+    const filtered = tasks.filter(t => {
+      if (filter === 'active') return !t.done;
+      if (filter === 'done') return t.done;
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      const msg = filter === 'done' ? '完了したタスクはありません'
+                : filter === 'active' ? '未完了のタスクはありません'
+                : 'タスクを追加してみましょう';
+      taskList.innerHTML = `<p class="empty">${msg}</p>`;
+      return;
+    }
+
+    taskList.innerHTML = filtered.map(t => `
+      <div class="task-item" data-id="${t.id}">
+        <button class="check-btn ${t.done ? 'checked' : ''}" data-action="toggle">
+          <svg class="check-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </button>
+        <span class="task-text ${t.done ? 'done' : ''}">${escHtml(t.text)}</span>
+        <button class="del-btn" data-action="delete" aria-label="削除">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    `).join('');
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function addTask() {
+    const text = input.value.trim();
+    if (!text) return;
+    tasks.unshift({ id: Date.now().toString(), text, done: false });
+    input.value = '';
+    addBtn.disabled = true;
+    save(); render();
+  }
+
+  function removeWithAnim(id, cb) {
+    const el = taskList.querySelector(`[data-id="${id}"]`);
+    if (el) {
+      el.classList.add('removing');
+      el.addEventListener('animationend', cb, { once: true });
+    } else { cb(); }
+  }
+
+  let isComposing = false;
+  input.addEventListener('compositionstart', () => { isComposing = true; });
+  input.addEventListener('compositionend', () => { setTimeout(() => { isComposing = false; }, 0); });
+  input.addEventListener('input', () => { addBtn.disabled = !input.value.trim(); });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !isComposing) addTask(); });
+  addBtn.addEventListener('click', addTask);
+
+  taskList.addEventListener('click', e => {
+    const item = e.target.closest('[data-id]');
+    if (!item) return;
+    const id = item.dataset.id;
+    const action = e.target.closest('[data-action]')?.dataset.action;
+
+    if (action === 'toggle') {
+      tasks = tasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
+      save(); render();
+    } else if (action === 'delete') {
+      removeWithAnim(id, () => {
+        tasks = tasks.filter(t => t.id !== id);
+        save(); render();
+      });
+    }
+  });
+
+  filterBar.addEventListener('click', e => {
+    const btn = e.target.closest('[data-filter]');
+    if (btn) { filter = btn.dataset.filter; render(); }
+  });
+
+  clearDoneBtn.addEventListener('click', () => {
+    const doneIds = tasks.filter(t => t.done).map(t => t.id);
+    let remaining = doneIds.length;
+    if (remaining === 0) return;
+    doneIds.forEach(id => {
+      removeWithAnim(id, () => {
+        remaining--;
+        if (remaining === 0) {
+          tasks = tasks.filter(t => !t.done);
+          save(); render();
+        }
+      });
+    });
+  });
+
+  render();
+</script>
+</body>
+</html>
